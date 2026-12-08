@@ -40,6 +40,20 @@ digest parity, validation order, and subclass dispatch.
   a Bitcoin address or its family. The hash frames the actual serialized
   bytes of subclasses. Oversized exact `bytes` or `str` signatures are rejected
   before Base64 decoding; subclass decoding keeps its existing dispatch.
+- Independent interop vectors (added 2026-12-08): secp256k1 recovery fixtures
+  signed by eth-account's `SigningKey.sign_msg_hash` at scalar boundaries 1 and
+  n-1 (low-S and EIP-2 high-S forms), a BIP-137 compact signature signed by the
+  same independent provider over the framed digest, and an EIP-191
+  `personal_sign` fixture whose digest derivation and recovery are pinned.
+  EIP-712 adds ten adversarial typed-data digests generated with
+  eth-account's `TypedDataEncoder` (the generic provider path, independent of
+  picoke's fixed-schema encoder): bytes32/bytes adjacency, mixed-case address,
+  bool/uint8 boundaries, uint256 max, salt-bearing domain, dynamic struct
+  arrays, fixed-in-dynamic arrays, empty string/bytes, zero address/bytes32,
+  and `uint8` 128. Adversarial rejections (oversized bytes32, negative int for
+  uint, bytes where string expected) are covered; provider error classes vary
+  by path. These vectors pin interoperability only; they are not a security
+  audit.
 - The internal boundary review found no native bounds or lifetime issue in
   the fixed Agent encoder. An independent security audit and free-threaded
   validation remain open.
