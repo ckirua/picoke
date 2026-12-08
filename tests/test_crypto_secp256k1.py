@@ -151,3 +151,58 @@ def test_scalar_boundary_signing_is_deterministic_and_low_s(secret: bytes) -> No
 def test_private_key_scalar_boundaries_rejected(secret: bytes) -> None:
     with pytest.raises(ValueError, match="scalar"):
         privkey_to_pubkey(secret)
+
+
+@pytest.mark.parametrize(
+    ("secret", "r", "s", "v", "expected_hex"),
+    [
+        (
+            (1).to_bytes(32, "big"),
+            65934738549747869878607539302173355747054857038838921275895925924801613199132,
+            31187912027908597036566814343638806273885578263012397379871033805869868623561,
+            28,
+            "0479be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+            "483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8",
+        ),
+        (
+            (_ORDER - 1).to_bytes(32, "big"),
+            24841509871036433025393845239643922656455436634432222315895411671617159473645,
+            38883294238908280717990894891333838049463213744437844848021438068937654217901,
+            28,
+            "0479be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+            "b7c52588d95c3b9aa25b0403f1eef75702e84bb7597aabe663b82f6f04ef2777",
+        ),
+    ],
+)
+def test_recoverable_signatures_signed_by_independent_provider(secret: bytes, r: int, s: int, v: int, expected_hex: str) -> None:
+    # Signatures produced by eth-account's SigningKey.sign_msg_hash (a
+    # different secp256k1 provider) over digest 0x42*32; recovery must match
+    # the public key derived independently from the same secret scalar.
+    digest = bytes.fromhex("42" * 32)
+    expected = bytes.fromhex(expected_hex)
+    assert recover_pubkey(digest, r, s, v - 27) == expected
+    # The EIP-2 equivalent high-S form must also recover with flipped parity.
+    assert recover_pubkey(digest, r, _ORDER - s, (v - 27) ^ 1) == expected
+    # Tampered scalars or digests must not recover the expected key.
+    assert recover_pubkey(digest, r, s + 1, v - 27) != expected
+    assert recover_pubkey(bytes.fromhex("43" * 32), r, s, v - 27) != expected
+
+
+def test_recover_pubkey_rejects_out_of_range_and_tampered_scalars() -> None:
+    digest = bytes.fromhex("42" * 32)
+    secret = (1).to_bytes(32, "big")
+    r, s, v = sign_recoverable(secret, digest)
+    for bad_r in (0, _ORDER, _ORDER + 1):
+        with pytest.raises(ValueError, match="secp256k1 range"):
+            recover_pubkey(digest, bad_r, s, v - 27)
+    for bad_s in (0, _ORDER, _ORDER + 1):
+        with pytest.raises(ValueError, match="secp256k1 range"):
+            recover_pubkey(digest, r, bad_s, v - 27)
+    # r = _ORDER - 1 is in range; recovery either fails or returns a different
+    # key, never the expected public key.
+    try:
+        result = recover_pubkey(digest, _ORDER - 1, s, v - 27)
+    except ValueError:
+        pass
+    else:
+        assert result != privkey_to_pubkey(secret)

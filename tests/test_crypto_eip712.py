@@ -619,3 +619,110 @@ def test_agent_matches_ethers_615_reference_vector() -> None:
     assert eip712_hash_agent_message(domain, "wss://example.test", bytes(range(32))).hex() == (
         "b4213747a19486f4f2ceb0f7222b9733f612682fd3649afd6a605a21ac36f2da"
     )
+
+
+@pytest.mark.parametrize(
+    ("types", "primary", "domain", "message", "expected"),
+    [
+        # bytes32 and bytes with adjacent-content values
+        ({"B": [{"name": "h", "type": "bytes32"}, {"name": "z", "type": "bytes"}]}, "B", {},
+         {"h": bytes.fromhex("00" * 31 + "ff"), "z": b"\x01\x02\x03"},
+         "2a472ed5ba91e92a64e95301008044342e152b009e51903e5796413f205e4e38"),
+        # address with mixed case, bool and uint8 boundary
+        ({"T": [{"name": "a", "type": "address"}, {"name": "b", "type": "bool"}, {"name": "u", "type": "uint8"}]},
+         "T", {}, {"a": "0xCD2a3d9F938E13CD947Ec05AbC7FE734Df8DD826", "b": True, "u": 255},
+         "773fde19cc1b0c1f3294643ef55012b039047607289fbc00465f6691d6f42dbe"),
+        # uint256 max and uint8 max
+        ({"T": [{"name": "u", "type": "uint256"}, {"name": "v", "type": "uint8"}]}, "T", {},
+         {"u": 2**256 - 1, "v": 255},
+         "a774dd72b4ff545d49040ce0d935701e7ab5a3f6a4c17fadafba3ab7a84c7aae"),
+        # domain with salt field declared in EIP712Domain
+        ({"T": [{"name": "x", "type": "uint256"}]}, "T",
+         {"salt": "0xdeadbeef"}, {"x": 1},
+         "a73cc0cc4c6fbb2a2e464a329b133f3fe046f12da56c45216747e292391ec07b"),
+        # dynamic array of structs
+        ({"Item": [{"name": "v", "type": "uint256"}],
+          "Data": [{"name": "items", "type": "Item[]"}]}, "Data", {},
+         {"items": [{"v": 0}, {"v": 2**256 - 1}, {"v": 42}]},
+         "e405ec0d6ecfd1f6e082f8a2dad9ae98c1c81b262179a868837fea0ba7d38b3a"),
+        # dynamic array of fixed arrays of structs
+        ({"Inner": [{"name": "v", "type": "uint256"}],
+          "Data": [{"name": "grid", "type": "Inner[2][]"}]}, "Data", {},
+         {"grid": [[{"v": 1}, {"v": 2}], [{"v": 3}, {"v": 4}]]},
+         "aa750db7daedfad1e7f7696710f40f024779b26b336bf8cf6dd5c25728c69e9c"),
+        # empty string and bytes
+        ({"Data": [{"name": "s", "type": "string"}, {"name": "b", "type": "bytes"}]}, "Data", {},
+         {"s": "", "b": b""},
+         "56050520c5e22d073a9f4670584961e68cd4b678af4d3a1618877e17bd59f78e"),
+        # zero address and zero bytes32
+        ({"Data": [{"name": "a", "type": "address"}, {"name": "c", "type": "bytes32"}]}, "Data", {},
+         {"a": "0x0000000000000000000000000000000000000000", "c": bytes(32)},
+         "eb05efe602cd153d1333d117aac9ad62a399d97fda09fb9bd00d84db96e9a66e"),
+        # uint8 with 128 (bool coercion boundary)
+        ({"Data": [{"name": "u", "type": "uint8"}]}, "Data", {}, {"u": 128},
+         "a4a6ebc1c4d0d57f3ed3ab98ea0ac9e456a2a870a72a057bf6433de345873f4f"),
+        # fixed array of structs with bytes32
+        ({"Item": [{"name": "v", "type": "bytes32"}],
+          "Data": [{"name": "items", "type": "Item[2]"}]}, "Data", {},
+         {"items": [{"v": bytes(32)}, {"v": bytes.fromhex("ff" * 32)}]},
+         "0806beef52f1f0d8cacb40f2189d3d88c0e1ed632de3c84fcd957c6a9954b533"),
+    ],
+)
+def test_adversarial_typed_data_vectors(types: dict, primary: str, domain: dict, message: dict, expected: str) -> None:
+    # Fixed outputs generated with eth-account's TypedDataEncoder (the generic
+    # provider path), independently of picoke's fixed-schema encoder. The
+    # salt case declares the salt field in EIP712Domain.
+    typed = {
+        "types": {
+            "EIP712Domain": [{"name": "salt", "type": "bytes32"}] if "salt" in domain else [],
+            **types,
+        },
+        "primaryType": primary,
+        "domain": domain,
+        "message": message,
+    }
+    assert eip712_hash_full_message(typed).hex() == expected
+
+
+def test_full_message_rejects_adversarial_value_types() -> None:
+    # Oversized bytes32, negative int for uint, and bytes where string
+    # expected are rejected; error classes vary by provider path.
+    typed = {
+        "types": {"EIP712Domain": [], "Data": [{"name": "b", "type": "bytes32"}]},
+        "primaryType": "Data", "domain": {}, "message": {"b": bytes(33)},
+    }
+    with pytest.raises(Exception):
+        eip712_hash_full_message(typed)
+    typed = {
+        "types": {"EIP712Domain": [], "Data": [{"name": "u", "type": "uint256"}]},
+        "primaryType": "Data", "domain": {}, "message": {"u": -1},
+    }
+    with pytest.raises(Exception):
+        eip712_hash_full_message(typed)
+    typed = {
+        "types": {"EIP712Domain": [], "Data": [{"name": "v", "type": "string"}]},
+        "primaryType": "Data", "domain": {}, "message": {"v": b"x"},
+    }
+    with pytest.raises(Exception):
+        eip712_hash_full_message(typed)
+
+
+def test_eip191_personal_sign_digest_and_recovery() -> None:
+    # eth-account-signed EIP-191 personal_sign fixture: the digest derivation
+    # and signature recovery must match the independent signer's output.
+    from picoke.crypto.keccak import keccak256
+    from picoke.crypto.secp256k1 import _ORDER, privkey_to_pubkey, recover_pubkey
+
+    msg = b"phase B personal sign vector"
+    r = 52297433039911268188562288836825847870780833947588149745590585565201968414205
+    s = 19225198048967373664469655695079836033932597427459929910016045440584506206489
+    v = 28
+    digest = keccak256(
+        b"\x19Ethereum Signed Message:\n" + str(len(msg)).encode() + msg
+    )
+    assert digest.hex() == (
+        "5999c9fe312906995ade9c3645e903da19c259f216b255ec82f6bdf8b93436a3"
+    )
+    expected = privkey_to_pubkey((1).to_bytes(32, "big"))
+    assert recover_pubkey(digest, r, s, v - 27) == expected
+    assert recover_pubkey(digest, r, _ORDER - s, (v - 27) ^ 1) == expected

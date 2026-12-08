@@ -183,3 +183,31 @@ def test_verification_accepts_text_signature_and_checks_key_length_first():
     assert not bip137_verify_message(b"x", RaisingAsciiStr("not base64"), b"short")
     with pytest.raises(RuntimeError, match="signature encoding reached"):
         bip137_verify_message(b"x", RaisingAsciiStr("not base64"), key)
+
+
+def test_bitcoin_core_style_signature_signed_by_independent_provider():
+    # Compact signature produced by eth-account's SigningKey.sign_msg_hash over
+    # the BIP-137 framed digest of key 2 and message "phase B interop vector".
+    # picoke must verify it against the compressed and uncompressed SEC keys
+    # derived independently, and reject it against other keys.
+    key = (2).to_bytes(32, "big")
+    message = b"phase B interop vector"
+    digest = bip137_signed_message_hash(message)
+    assert digest.hex() == (
+        "a58599ca3ef1084ea28530a9730c079ef2414cad09a114c5e8e4ee226ac4b6f0"
+    )
+    r = 25440442224300707635693422227058612580103198227068269428030441190405059202200
+    s = 52449902783242952168615240094039004670218597227490969117358584080366933482900
+    v = 28  # eth-account recovery id 1
+    pubkey = privkey_to_pubkey(key)
+    assert pubkey.hex() == (
+        "04c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+        "1ae168fea63dc339a3c58419466ceaeef7f632653266d0e1236431a950cfe52a"
+    )
+    compressed = bytes((2 | (pubkey[-1] & 1),)) + pubkey[1:33]
+    for base, expected_key in ((27, pubkey), (31, compressed)):
+        compact = bytes((base + (v - 27),)) + r.to_bytes(32, "big") + s.to_bytes(32, "big")
+        encoded = base64.b64encode(compact)
+        assert bip137_verify_message(message, encoded, expected_key)
+        assert not bip137_verify_message(message, encoded, privkey_to_pubkey((1).to_bytes(32, "big")))
+        assert not bip137_verify_message(b"other message", encoded, expected_key)

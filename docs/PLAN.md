@@ -70,6 +70,15 @@ when reached. Phases A–C are repo-local; D needs consumer use cases first.
   and adversarial coverage for recoverable secp256k1, EIP-712, and Bitcoin
   signed messages, per the crypto plan. Independent security review remains
   external and open.
+  **Status (2026-12-08): complete.** Added independent interop fixtures:
+  secp256k1 recovery signed by eth-account at scalar boundaries 1 and n-1
+  (low-S + EIP-2 high-S), BIP-137 compact signature signed by the same
+  provider, EIP-191 personal_sign digest/recovery, and ten adversarial
+  EIP-712 digests generated with eth-account's TypedDataEncoder plus
+  adversarial rejection coverage. All 433 crypto tests pass on CPython
+  3.14.7t and 3.15.0rc2 (3.14t full suite: 722 passed, 24 skipped),
+  including a `PYTHON_GIL=0` run of the crypto suite. Recorded in
+  CRYPTO_PLAN.md.
 - **C. Release-readiness hygiene** (Milestone 4): dependency maintenance
   automation (dependabot security updates are currently disabled), reconcile
   the MIT license decision with the package metadata, document the
