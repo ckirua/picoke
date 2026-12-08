@@ -3,8 +3,6 @@
 import os
 import threading
 
-from .queues import ByteRing
-
 
 class BackgroundWriter:
     """Write immutable byte records to a caller-owned binary stream in order."""
@@ -15,6 +13,7 @@ class BackgroundWriter:
     _FAILED = 3
 
     def __init__(self, stream, *, capacity: int = 1024, max_item_size: int = 1048576):
+        from .queues import ByteRing
         self._ring = ByteRing(capacity, max_item_size)
         self._pid = os.getpid()
         self._stream = stream

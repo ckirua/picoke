@@ -51,11 +51,11 @@ when reached. Phases A–C are repo-local; D needs consumer use cases first.
   Record build/import/correctness/concurrency evidence per interpreter; decide
   which free-threaded configurations can be claimed. Dependency wheels that
   cannot build free-threaded are documented blockers, not worked around.
-  **Status (2026-12-08): validated; support claim NOT made.** Evidence:
-  3.14.7+freethreaded and 3.15.0rc2+freethreaded, Linux x86-64, separate
-  per-ABI editable builds (all six Cython extensions + both pybind11
-  extensions compiled). GIL-enabled builds: 706 passed / 24 skipped (skips
-  are PICOKE_IPC_TEST_HOOKS-gated, pre-existing). GIL-disabled
+  **Status (2026-12-08): validated; support claim made for declared-safe
+  modules.** Evidence: 3.14.7+freethreaded and 3.15.0rc2+freethreaded, Linux
+  x86-64, separate per-ABI editable builds (all six Cython extensions + both
+  pybind11 extensions compiled). GIL-enabled builds: 706 passed / 24 skipped
+  (skips are PICOKE_IPC_TEST_HOOKS-gated, pre-existing). GIL-disabled
   (PYTHON_GIL=0): 667 passed, 0 failed; atomic-IPC tests are excluded by the
   existing runtime guards (GIL required, by design). Threaded crypto/base64
   and SPSC ByteRing probes pass under GIL=0. Native modules declare no
@@ -66,6 +66,23 @@ when reached. Phases A–C are repo-local; D needs consumer use cases first.
   x86-64, but picoke does not yet declare GIL-safe operation, so no support
   claim is made. Open decision remains: declaring the slot requires
   per-module audits and a re-verification pass.
+
+  **Update (2026-12-08): `Py_mod_gil` declarations applied and re-verified.**
+  Per-module audit (see commit) classified all ten native modules. Eight are
+  declared GIL-safe via Cython `# cython: freethreading_compatible=True`
+  (six crypto modules, `ratelimit`, `_binary_logging_native`) and one via
+  pybind11 `py::mod_gil_not_used()` (`_ipc_native`, caller-owned sync). Two
+  remain GIL-requiring and are NOT declared: `queues` (ByteRing, non-atomic
+  SPSC fields) and `_atomic_ipc_native` (unlocked global state). Verified per
+  ABI (3.14t + 3.15t): declared modules keep the GIL disabled on import under
+  the default freethreaded interpreter (no RuntimeWarning); GIL-requiring
+  modules re-enable it as before. `PYTHON_GIL=0` full suite: 683 passed /
+  5 skipped (atomic-IPC GIL guards); default interpreter: 683 passed / 5
+  skipped. Threaded crypto/base64/ratelimit/binary-logging probes and the
+  ByteRing SPSC test pass under GIL=0. `_background_writer` now imports
+  `queues` lazily so `_binary_logging_native` no longer transitively
+  re-enables the GIL. Free-threaded support claim: declared-safe modules on
+  3.14t/3.15t Linux x86-64; atomic IPC and ByteRing remain GIL-only.
 - **B. Protocol hardening** (Milestone 2): independent interoperability vectors
   and adversarial coverage for recoverable secp256k1, EIP-712, and Bitcoin
   signed messages, per the crypto plan. Independent security review remains
@@ -115,7 +132,10 @@ without its recorded checks.
   configuration: `.github/dependabot.yml` added; Dependabot security updates
   and the PyPI pending publisher remain owner actions.
 - Which free-threaded configurations can be supported and verified:
-  3.14t/3.15t Linux x86-64 validated 2026-12-08 (see batch A status);
-  support claim pending `Py_mod_gil` declarations and re-verification.
+  3.14t/3.15t Linux x86-64 validated 2026-12-08 (see batch A status).
+  `Py_mod_gil` declarations applied to the eight GIL-safe native modules and
+  re-verified per ABI; declared-safe modules are claimed free-threaded on
+  3.14t/3.15t Linux x86-64. Atomic IPC (`_atomic_ipc_native`) and ByteRing
+  (`queues`) remain GIL-only by design.
 
 Update this plan as decisions are made; mark work complete only with evidence. Picop's existing trackers, benchmark numbers, and release status do not establish picoke's.

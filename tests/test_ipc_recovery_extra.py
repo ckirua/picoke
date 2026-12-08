@@ -14,6 +14,9 @@ import pytest
 if sys.platform != "linux" or os.uname().machine not in ("x86_64", "amd64"):
     pytest.skip("recoverable IPC requires Linux x86-64", allow_module_level=True)
 
+if hasattr(sys, "_is_gil_enabled") and not sys._is_gil_enabled():
+    pytest.skip("recoverable IPC requires the GIL", allow_module_level=True)
+
 from picoke import _atomic_ipc_native
 from picoke.ipc import (
     AtomicSharedByteRing,

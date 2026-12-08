@@ -1,3 +1,4 @@
+# cython: freethreading_compatible=True
 """Ed25519 public-key operations backed by PyCryptodome."""
 
 from cpython.bytes cimport PyBytes_Check, PyBytes_CheckExact, PyBytes_GET_SIZE

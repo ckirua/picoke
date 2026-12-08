@@ -1,3 +1,4 @@
+# cython: freethreading_compatible=True
 """Ethereum-compatible secp256k1 key and recoverable-signature helpers.
 
 Operations are provided by btclib-secp256k1/libsecp256k1; no curve

@@ -1,3 +1,4 @@
+# cython: freethreading_compatible=True
 """Asynchronous rate limiting without network dependencies."""
 
 from asyncio import Lock, get_running_loop, sleep

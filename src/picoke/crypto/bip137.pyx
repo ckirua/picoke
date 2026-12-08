@@ -1,3 +1,4 @@
+# cython: freethreading_compatible=True
 """Bitcoin signed-message hashing and BIP-137 recoverable signatures.
 
 Unlike the historical implementation, the hash here follows Bitcoin's

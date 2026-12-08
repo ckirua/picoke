@@ -55,8 +55,11 @@ digest parity, validation order, and subclass dispatch.
   by path. These vectors pin interoperability only; they are not a security
   audit.
 - The internal boundary review found no native bounds or lifetime issue in
-  the fixed Agent encoder. An independent security audit and free-threaded
-  validation remain open.
+  the fixed Agent encoder. An independent security audit remains open;
+  free-threaded validation is complete for the declared-safe crypto modules
+  (2026-12-08): each declares `Py_mod_gil` via
+  `# cython: freethreading_compatible=True`, and the suite plus threaded
+  probes pass on 3.14t/3.15t with the GIL disabled.
 - The rebuilt wheels passed 416 tests each on CPython 3.14.7 and 3.15.0rc2,
   outside the checkout with native extension origins verified.
 

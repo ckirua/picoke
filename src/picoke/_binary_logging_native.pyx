@@ -1,3 +1,4 @@
+# cython: freethreading_compatible=True
 """Cython field validation with bounded native recursion."""
 
 from __future__ import annotations

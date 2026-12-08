@@ -1,3 +1,4 @@
+# cython: freethreading_compatible=True
 """Ethereum-compatible Keccak-256 hashing."""
 
 from cpython.bytes cimport (
