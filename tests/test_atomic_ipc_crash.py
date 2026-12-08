@@ -17,6 +17,9 @@ import pytest
 if sys.platform != "linux" or os.uname().machine not in ("x86_64", "amd64"):
     pytest.skip("atomic IPC requires Linux x86-64", allow_module_level=True)
 
+if hasattr(sys, "_is_gil_enabled") and not sys._is_gil_enabled():
+    pytest.skip("atomic IPC requires the GIL", allow_module_level=True)
+
 from picoke.ipc import AtomicSharedByteRing
 
 

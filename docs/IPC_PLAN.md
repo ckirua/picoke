@@ -63,7 +63,9 @@ same user: participating processes and the shared-memory filesystem must be
 trusted not to mutate metadata or truncate the file. Truncation of a live
 mapping can cause SIGBUS. `/dev/shm` must have sufficient backing capacity;
 successful sizing alone does not reserve physical storage. Only Linux x86-64
-GIL-enabled CPython is targeted; free-threaded operation is not supported.
+GIL-enabled CPython is targeted; free-threaded operation is not supported
+(`_atomic_ipc_native` carries unlocked global state and is deliberately not
+declared `Py_mod_gil`-safe).
 Creation uses an unnamed `O_TMPFILE` object and publishes it via `/proc/self/fd`;
 the filesystem must support this and `/proc` must be mounted. An abrupt
 creator exit before publication leaves no named temporary object, but a ring

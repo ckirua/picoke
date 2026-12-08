@@ -1,3 +1,4 @@
+# cython: freethreading_compatible=True
 """Ethereum-compatible EIP-712 typed-data hashing."""
 
 import re

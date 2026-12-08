@@ -101,7 +101,7 @@ py::object try_pop(py::handle mapping, std::uint64_t cap, std::uint64_t max_size
     return result;
 }
 
-PYBIND11_MODULE(_ipc_native, m) {
+PYBIND11_MODULE(_ipc_native, m, py::mod_gil_not_used()) {
     m.doc() = "PICORNG1 slot helpers; the caller owns synchronization.";
     m.def("try_push", &try_push, py::arg("mapping"), py::arg("item"), py::arg("capacity"), py::arg("max_item_size"));
     m.def("try_pop", &try_pop, py::arg("mapping"), py::arg("capacity"), py::arg("max_item_size"));

@@ -1,3 +1,4 @@
+# cython: freethreading_compatible=True
 """Strict standard Base64 encoding and decoding helpers."""
 
 import base64
