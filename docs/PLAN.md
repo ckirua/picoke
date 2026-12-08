@@ -85,6 +85,13 @@ when reached. Phases A–C are repo-local; D needs consumer use cases first.
 - **D. Network clients Phase 0** (Milestone 3): provider research and decision
   for HTTP/WebSocket per the network plan; blocked on concrete consumer use
   cases.
+  **Status (2026-12-08): inventory recorded; decision gate DEFERRED.**
+  Added `docs/NETWORK_PROVIDERS.md` with PyPI-verified versions/licenses for
+  HTTP (`httpx`, `aiohttp`, `requests`, `urllib3`) and WebSocket
+  (`websockets`, `aiohttp`, `websocket-client`) candidates plus a provisional
+  reading. No provider selected: Phase 0 requires concrete consumer use cases
+  first. Unblocked by recording those use cases, then running the decision
+  gate (provider choice, security threat model, contract review).
 
 Update each phase's status here as evidence lands; do not mark a phase complete
 without its recorded checks.
