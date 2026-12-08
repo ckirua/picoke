@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 0.1.0rc5
+
+- Declared free-threaded support for the GIL-safe native modules: six crypto
+  modules, `ratelimit`, and `_binary_logging_native` via
+  `# cython: freethreading_compatible=True`, and `_ipc_native` via
+  `py::mod_gil_not_used()`. Verified on CPython 3.14t and 3.15t Linux x86-64
+  that declared modules keep the GIL disabled on import and the suite passes
+  with `PYTHON_GIL=0`. `queues` (ByteRing) and `_atomic_ipc_native` remain
+  GIL-only by design.
+- `_background_writer` imports `queues` lazily so `_binary_logging_native`
+  no longer transitively re-enables the GIL.
+- Added independent interoperability and adversarial vectors for
+  recoverable secp256k1, EIP-712, and Bitcoin signed messages (BIP-137,
+  EIP-191, eth-account-signed fixtures at scalar boundaries and EIP-2
+  high-S).
+- Added `.github/dependabot.yml` for GitHub Actions security updates; README
+  `## License` (MIT) and `## Security` sections; and a PyPI trusted-publishing
+  owner-action checklist in `docs/RELEASE.md`.
+
 ## 0.1.0rc4
 
 - Added `picoke.ipc.SharedByteRing`, a bounded Linux shared-memory SPSC byte queue with explicit close and unlink.
