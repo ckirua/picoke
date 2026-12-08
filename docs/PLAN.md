@@ -41,6 +41,33 @@ picoke aims to provide practical Python utilities built on picop. Crypto now cov
 - Follow the [working-version and release policy](RELEASE.md). Finish distribution and vulnerability reporting setup before the first release; document actual support evidence.
 - Done when the documented release checklist passes and the release is explicitly approved.
 
+
+## Next work batch (approved 2026-12-08)
+
+Ordered sequence; each phase gets its own detailed plan and scoped topic branch
+when reached. Phases A–C are repo-local; D needs consumer use cases first.
+
+- **A. Free-threaded validation** (Milestone 4 input): build and test picoke on
+  CPython 3.14t and 3.15t with the GIL disabled, using separate ABI builds.
+  Record build/import/correctness/concurrency evidence per interpreter; decide
+  which free-threaded configurations can be claimed. Dependency wheels that
+  cannot build free-threaded are documented blockers, not worked around.
+- **B. Protocol hardening** (Milestone 2): independent interoperability vectors
+  and adversarial coverage for recoverable secp256k1, EIP-712, and Bitcoin
+  signed messages, per the crypto plan. Independent security review remains
+  external and open.
+- **C. Release-readiness hygiene** (Milestone 4): dependency maintenance
+  automation (dependabot security updates are currently disabled), reconcile
+  the MIT license decision with the package metadata, document the
+  vulnerability-reporting flow, and list the PyPI trusted-publishing setup
+  steps that require owner action on pypi.org.
+- **D. Network clients Phase 0** (Milestone 3): provider research and decision
+  for HTTP/WebSocket per the network plan; blocked on concrete consumer use
+  cases.
+
+Update each phase's status here as evidence lands; do not mark a phase complete
+without its recorded checks.
+
 ## Open decisions
 
 - Specifications and provider choices for later protocol work and other legacy candidates.
