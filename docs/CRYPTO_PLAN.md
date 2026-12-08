@@ -59,13 +59,13 @@ Median import-only milliseconds in nine fresh processes per target, measured
 with `perf_counter_ns` around each import from `/tmp` without `PYTHONPATH`.
 These are host measurements, not additive stage costs:
 
-| CPython | `picore` | `picore.crypto` | `picore.crypto.keccak` | `picore.crypto.eip712` | `eth_account.messages` |
+| CPython | `picoke` | `picoke.crypto` | `picoke.crypto.keccak` | `picoke.crypto.eip712` | `eth_account.messages` |
 |---|---:|---:|---:|---:|---:|
 | 3.14.7 | 0.24 | 1454 | 1493 | 1503 | 1472 |
 | 3.15.0rc2 | 0.39 | 1394 | 1323 | 1251 | 1309 |
 
 The [recheck](../bench/README.md#full-crypto-recheck) moved the provider import
-behind generic-envelope validation. Cold `picore.crypto` import dropped about
+behind generic-envelope validation. Cold `picoke.crypto` import dropped about
 90% on both measured runtimes without a warm regression above the gate. This
 defers provider startup to the first generic or fallback call; provider import
 errors also surface there. Installation dependencies are unchanged.
