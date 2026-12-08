@@ -101,12 +101,12 @@ when reached. Phases A–C are repo-local; D needs consumer use cases first.
   the MIT license decision with the package metadata, document the
   vulnerability-reporting flow, and list the PyPI trusted-publishing setup
   steps that require owner action on pypi.org.
-  **Status (2026-12-08): in progress.** Added `.github/dependabot.yml`
+  **Status (2026-12-08): complete.** Added `.github/dependabot.yml`
   (github-actions ecosystem, weekly, security-updates note; enabling
   Dependabot security updates in repository settings remains owner action).
   Added README `## License` (MIT, consistent with `pyproject.toml`
   `license = "MIT"` and LICENSE) and `## Security` sections pointing at
-  SECURITY.md and GitHub Security Advisories. Remaining: record the PyPI
+  SECURITY.md and GitHub Security Advisories. Recorded the PyPI
   trusted-publishing owner-action checklist in docs/RELEASE.md.
 - **D. Network clients Phase 0** (Milestone 3): provider research and decision
   for HTTP/WebSocket per the network plan; blocked on concrete consumer use
@@ -121,6 +121,13 @@ when reached. Phases A–C are repo-local; D needs consumer use cases first.
 
 Update each phase's status here as evidence lands; do not mark a phase complete
 without its recorded checks.
+
+## Release candidates
+
+- `0.1.0rc5` (2026-12-08): free-threaded support claim for declared-safe
+  modules (#25), protocol-hardening interop/adversarial vectors (#24), and
+  release-readiness hygiene (#18, batch C complete). Promotion prepared on
+  `chore/release-0.1.0rc5`; tag and GitHub Release follow explicit approval.
 
 ## Open decisions
 
