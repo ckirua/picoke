@@ -326,6 +326,17 @@ and primary validation. Python versions below 3.14 are out of scope. The initial
 compatibility matrix includes 3.14 and 3.15; newer versions need their own
 validation. Free-threaded support is a goal, not a claim until tested.
 
+## License
+
+MIT; see [LICENSE](LICENSE). No independent security audit is implied.
+
+## Security
+
+Report suspected vulnerabilities privately through [GitHub Security
+Advisories](https://github.com/ckirua/picoke/security/advisories/new) per
+[SECURITY.md](SECURITY.md); do not post undisclosed vulnerabilities in public
+issues.
+
 ## Documentation
 
 - [Documentation index](docs/README.md)
