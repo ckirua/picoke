@@ -305,7 +305,7 @@ def main(argv: list[str] | None = None) -> int:
     direct_median = summaries["baseline"]["direct_provider_historical"]["median"]
     metadata = ("origin", "prefix", "python", "versions")
     report = {
-        "schema": "picore.eip712-agent-benchmark.v1",
+        "schema": "picoke.eip712-agent-benchmark.v1",
         "cpu": _cpu(),
         "settings": {"samples": args.samples, "iterations": args.iterations, "warmups": args.warmups},
         "paired_block_size": args.paired_block_size,

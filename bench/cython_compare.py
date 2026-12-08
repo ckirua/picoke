@@ -16,7 +16,7 @@ from pathlib import Path
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--python", default=sys.executable, help="Python executable used for both processes")
-    parser.add_argument("--baseline-root", required=True, help="directory containing the frozen pure-Python picore/")
+    parser.add_argument("--baseline-root", required=True, help="directory containing the frozen pure-Python picoke/")
     parser.add_argument("--samples", type=int, default=7)
     parser.add_argument("--iterations", type=int, default=10000,
                         help="maximum iterations per operation and sample (default: 10000)")
@@ -54,12 +54,12 @@ def _versions() -> dict[str, str]:
 def _worker(root: str, samples: int, iterations: int, warmups: int) -> None:
     sys.path.insert(0, os.path.abspath(root))
     import base64
-    package = "picore" if (Path(root) / "picore" / "__init__.py").is_file() else "picoke"
+    package = "picoke" if (Path(root) / "picoke" / "__init__.py").is_file() else "picoke"
     crypto = importlib.import_module(f"{package}.crypto")
 
     secret = (1).to_bytes(32, "big")
     digest = bytes.fromhex("9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08")
-    message = b"picore deterministic benchmark\x00message"
+    message = b"picoke deterministic benchmark\x00message"
     seed = bytes(range(32))
     domain = {"name": "Exchange", "version": "1", "chainId": 42161,
               "verifyingContract": "0x0000000000000000000000000000000000000000"}
@@ -80,7 +80,7 @@ def _worker(root: str, samples: int, iterations: int, warmups: int) -> None:
     bip_sig = crypto.bip137_sign_message(secret, message)
     cases = {}
     for size_name, payload in (
-        ("small", b"picore\x00"),
+        ("small", b"picoke\x00"),
         ("1KiB", bytes(range(256)) * 4),
         ("1MiB", bytes(range(256)) * 4096),
     ):
@@ -91,7 +91,7 @@ def _worker(root: str, samples: int, iterations: int, warmups: int) -> None:
         cases[f"Base64 bytes decode {size_name}"] = lambda e=encoded: crypto.b64decode_ascii(e)
     for size_name, payload in (
         ("empty", b""),
-        ("12-byte", b"picore\x00data!"),
+        ("12-byte", b"picoke\x00data!"),
         ("200-byte", message.ljust(200, b"\x00")),
         ("1KiB", bytes(range(256)) * 4),
     ):
@@ -169,8 +169,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("samples and iterations must be positive; warmups cannot be negative")
     current = str(Path(__file__).resolve().parents[1])
     baseline = os.path.abspath(args.baseline_root)
-    if not os.path.isdir(os.path.join(baseline, "picore")):
-        parser.error("--baseline-root must contain the frozen picore/ package directory")
+    if not os.path.isdir(os.path.join(baseline, "picoke")):
+        parser.error("--baseline-root must contain the frozen picoke/ package directory")
     if os.path.samefile(current, baseline):
         parser.error("current and baseline package roots must be different")
     preflight = {

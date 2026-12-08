@@ -16,20 +16,20 @@ under each interpreter, then run the checked-in benchmark scripts directly:
 .venv314/bin/python bench/crypto_protocols.py --legacy-root /tmp/legacy-crypto-314
 ```
 
-These current runners import `picoke`; the `picore` labels and paths below
+These current runners import `picoke`; the `picoke` labels and paths below
 describe archived measurements and are not current install instructions.
 Historical reports under `results/` are immutable. To reproduce a measurement
-explicitly tied to an old picore snapshot, check out that snapshot (or extract
+explicitly tied to an old picoke snapshot, check out that snapshot (or extract
 its source archive) and run its pre-rename runner from that tree, using the
-original commands and `/tmp/picore-*` paths recorded below. Do not run the
+original commands and `/tmp/picoke-*` paths recorded below. Do not run the
 current `picoke` runners against an old snapshot or overwrite archived result
 files; preserve historical labels and report schemas when comparing results.
 
-Run measurements sequentially to avoid mutual interference. The harness checks matching outputs before timing; legacy decoding of a trailing NUL is checked separately and excluded from timing. Ed25519 verification compares valid signatures, not acceptance policies for adversarial inputs; the direct provider has a weaker acceptance policy. Signing includes a direct provider arm that imports the same raw seed for each call and a separately labeled pre-imported-key arm. Legacy behavior also differs for Ethereum address derivation (legacy hashes the SEC `0x04` prefix; Ethereum/picore hash coordinates only) and Bitcoin message hashing (legacy hashes raw input once; picore uses framed double SHA-256). These are intentional contract differences, not equivalent timing comparisons. The Bitcoin framed-hash benchmark instead uses an independent stdlib reference. Signature timing is excluded if the legacy and picore `(r, s, v)` outputs differ, even when both cross-recover correctly. Individual paired sample times and ratios are reported alongside the median and spread.
+Run measurements sequentially to avoid mutual interference. The harness checks matching outputs before timing; legacy decoding of a trailing NUL is checked separately and excluded from timing. Ed25519 verification compares valid signatures, not acceptance policies for adversarial inputs; the direct provider has a weaker acceptance policy. Signing includes a direct provider arm that imports the same raw seed for each call and a separately labeled pre-imported-key arm. Legacy behavior also differs for Ethereum address derivation (legacy hashes the SEC `0x04` prefix; Ethereum/picoke hash coordinates only) and Bitcoin message hashing (legacy hashes raw input once; picoke uses framed double SHA-256). These are intentional contract differences, not equivalent timing comparisons. The Bitcoin framed-hash benchmark instead uses an independent stdlib reference. Signature timing is excluded if the legacy and picoke `(r, s, v)` outputs differ, even when both cross-recover correctly. Individual paired sample times and ratios are reported alongside the median and spread.
 
 ## Non-Base64 crypto continuation
 
-The historical Cython build and installed picore wheel ran on
+The historical Cython build and installed picoke wheel ran on
 CPython 3.14.7 and 3.15.0rc2 on Linux x86-64 (Intel i7-6700).
 Both wheels passed 372 tests outside the checkout. Raw reports list
 loaded extension origins, provider versions, and seven alternating
@@ -43,11 +43,11 @@ samples of 20 calls each:
 The legacy Keccak digest differed at 135 and 136 bytes on both interpreters.
 The legacy padding code appends two bytes when only one remains and omits
 the padding block for nonempty inputs aligned to the 136-byte rate. Those
-legacy timing arms were excluded. Picore's rate-boundary vectors match
+legacy timing arms were excluded. Picoke's rate-boundary vectors match
 independently generated noble digests. Legacy secp256k1 signing was also
 excluded: the signature tuples differ even though both cross-recover.
 
-The measured legacy comparison favors picore for secp256k1 recovery and
+The measured legacy comparison favors picoke for secp256k1 recovery and
 Ed25519 signing; the Agent EIP-712 path is slower on both interpreters and
 is the next performance target. The comparison covers one Agent input and
 does not establish validation parity with legacy. No provider switches or
@@ -71,28 +71,28 @@ Samples run serially with alternating wheel order. The report includes raw
 samples, paired candidate/baseline ratios, and historical Agent attribution
 against the public eth-account encoder. Supply the checkpoint interpreter to
 both arms for attribution alone. Add `--profile` for a separate 1,000-call
-profile of each attribution arm. Direct provider timing omits picore
+profile of each attribution arm. Direct provider timing omits picoke
 validation and is not a replacement benchmark.
 
 Historical baseline build, eth-account 0.14.0, Intel i7-6700, Linux x86-64.
 Each report uses the same installed wheel in both arms; its ratios between
 arms show measurement variation, not a candidate speedup.
 
-| CPython | Historical Agent median | Direct provider median | Direct / picore | Raw samples and profiles |
+| CPython | Historical Agent median | Direct provider median | Direct / picoke | Raw samples and profiles |
 |---|---:|---:|---:|---|
 | 3.14.7 | 349.5 µs | 311.5 µs | 89.1% | [JSON](results/eip712-agent-attribution-3.14.json) |
 | 3.15.0rc2 | 354.9 µs | 355.0 µs | 100.0% | [JSON](results/eip712-agent-attribution-3.15.json) |
 
-The 3.15 result missed the eligibility gate (direct ≤90% of picore), so no
+The 3.15 result missed the eligibility gate (direct ≤90% of picoke), so no
 Cython shortcut was prototyped. On 3.15 `cProfile` attributes 1.308 of 1.429
-profiled seconds to `encode_typed_data` in the picore arm; profiled durations
+profiled seconds to `encode_typed_data` in the picoke arm; profiled durations
 do not enter the performance gate. The unchanged installed wheels passed 383
 tests per interpreter.
 
 ### Fixed-schema Agent encoder
 
 The retained encoder prehashes the two Agent type signatures and packs the
-fixed EIP-712 fields in Cython. It reuses picore's Keccak-256 implementation and
+fixed EIP-712 fields in Cython. It reuses picoke's Keccak-256 implementation and
 keeps the eth-account path for inputs outside the canonical fast path. The
 generic full-message API is unchanged.
 
@@ -175,7 +175,7 @@ Full installed-wheel reports:
 The earlier [interleaved prototype study](results/decode315-interleaved-cpython315rc2.json)
 contains the other cutoff candidates and strict preflight results.
 
-The recorded 3.15 command, from `picore/`, was run once for each API:
+The recorded 3.15 command, from `picoke/`, was run once for each API:
 
 ```bash
 P=/path/to/venv315/bin/python
@@ -185,9 +185,9 @@ cp bench/_decode315_candidate.pyx "$D/"
 (cd "$D" && "$P" -m Cython.Build.Cythonize -i _decode315_candidate.pyx)
 for API in b64decode b64decode_ascii; do
   taskset -c 4 "$P" bench/decode315_compare.py --python "$P" \
-    --candidate-root /tmp/picore-decode315-experiment/rc2 \
-    --baseline-root /tmp/picore-threshold-retained/root315 \
-    --comparison-root /tmp/picore-decode315-final/root315 --api "$API" \
+    --candidate-root /tmp/picoke-decode315-experiment/rc2 \
+    --baseline-root /tmp/picoke-threshold-retained/root315 \
+    --comparison-root /tmp/picoke-decode315-final/root315 --api "$API" \
     --samples 9 --blocks 7 --target-ms 3 \
     --sizes 1024 1533 1534 1535 1536 1537 1538 2046 2047 2048 2049 2303 2304 2305 2688 3071 3072 65536 \
     --json-output bench/results/decode315-installed-$API-cpython315rc2.json
@@ -243,7 +243,7 @@ eager-length-read run is preserved for
 [3.14](results/base64-threshold-final-cpython314.json) and
 [3.15](results/base64-threshold-final-cpython315.json).
 
-The retained reports were produced from `picore/` using the temporary wheel
+The retained reports were produced from `picoke/` using the temporary wheel
 and baseline roots recorded in their JSON:
 
 ```bash
@@ -251,8 +251,8 @@ for V in 314 315; do
   P=/path/to/venv$V/bin/python
   if [ "$V" = 314 ]; then L=/path/to/legacy314/crypto; else L=/path/to/legacy315/crypto; fi
   taskset -c 4 "$P" bench/base64_compare.py --python "$P" \
-    --candidate-root /tmp/picore-threshold-retained/root$V \
-    --baseline-root /tmp/picore-threshold-prior/$V --legacy-root "$L" \
+    --candidate-root /tmp/picoke-threshold-retained/root$V \
+    --baseline-root /tmp/picoke-threshold-prior/$V --legacy-root "$L" \
     --samples 7 --sizes 1533 1534 1535 1536 1537 1538 2047 --target-ms 10 \
     --json-output bench/results/base64-threshold-retained-cpython$V.json
 done
@@ -266,7 +266,7 @@ reports.
 
 Additional experiments compare the OpenSSL 4.2.0-dev `memchr` candidate
 described below with a standalone Cython wrapper that calls the public
-pybase64 API even below picore's previous 4096-character dispatch threshold.
+pybase64 API even below picoke's previous 4096-character dispatch threshold.
 For each decoded size, the harness validates outputs and strict error
 behavior before timing; adjacent sizes exercise zero, one and two padding
 characters. On CPython 3.15.0rc2, means for the three 1536–1538-byte
@@ -303,19 +303,19 @@ samples and correctness probes:
 [text](results/pybase64-wrapper-cpython314.txt),
 [3.15 JSON](results/pybase64-wrapper-cpython315.json) /
 [text](results/pybase64-wrapper-cpython315.txt).
-An earlier wider comparison against the then-current picore dispatch is
+An earlier wider comparison against the then-current picoke dispatch is
 available for [3.14](results/openssl-crossover-cpython314.json) and
 [3.15](results/openssl-crossover-cpython315.json); below 4096 encoded
-characters that picore baseline did not call pybase64.
+characters that picoke baseline did not call pybase64.
 
-To recreate these runs, first install the pre-change picore wheel and build
+To recreate these runs, first install the pre-change picoke wheel and build
 the experimental OpenSSL and candidate as described in the next section, then
-from `picore/` run:
+from `picoke/` run:
 
 ```bash
 for V in 314 315; do
-  P=/tmp/picore-cython-artifacts.ivNMGH6a/py$V/check/bin/python
-  D=/tmp/picore-wrapper-candidate/$V
+  P=/tmp/picoke-cython-artifacts.ivNMGH6a/py$V/check/bin/python
+  D=/tmp/picoke-wrapper-candidate/$V
   mkdir -p "$D"
   cp bench/_pybase64_wrapper_candidate.pyx "$D/"
   (cd "$D" && "$P" -m Cython.Build.Cythonize -i _pybase64_wrapper_candidate.pyx)
@@ -324,9 +324,9 @@ for V in 314 315; do
     --sizes 1023 1024 1025 1533 1534 1535 1536 1537 1538 2046 2047 2048 3072 3073 3074 65536 \
     --json-output bench/results/pybase64-wrapper-cpython$V.json
   taskset -c 4 "$P" bench/openssl_simd_compare.py --python "$P" \
-    --candidate-root /tmp/picore-openssl-simd/candidate$V \
-    --openssl-libdir /tmp/picore-openssl-simd/install/lib --wrapper-root "$D" \
-    --backends openssl_memchr picore pybase64_wrapper binascii --samples 7 \
+    --candidate-root /tmp/picoke-openssl-simd/candidate$V \
+    --openssl-libdir /tmp/picoke-openssl-simd/install/lib --wrapper-root "$D" \
+    --backends openssl_memchr picoke pybase64_wrapper binascii --samples 7 \
     --sizes 1536 1537 1538 2046 2047 2048 3072 3073 3074 6144 6145 6146 12288 12289 12290 32766 32767 32768 \
     --target-ms 10 --json-output bench/results/openssl-provider-crossover-cpython$V.json
 done
@@ -347,7 +347,7 @@ other OpenSSL versions.
 
 Means ± sample standard deviation, microseconds per `b64decode` call:
 
-| CPython | Decoded payload | OpenSSL + strspn | OpenSSL + memchr | Current picore / pybase64 |
+| CPython | Decoded payload | OpenSSL + strspn | OpenSSL + memchr | Current picoke / pybase64 |
 |---|---:|---:|---:|---:|
 | 3.14.7 | 3 KiB | 2.31 ± 0.38 | 0.75 ± 0.13 | 1.22 ± 0.24 |
 | 3.14.7 | 64 KiB | 43.29 ± 7.15 | 11.72 ± 1.03 | 9.33 ± 2.34 |
@@ -358,7 +358,7 @@ Means ± sample standard deviation, microseconds per `b64decode` call:
 | 3.15.0rc2 | 1 MiB | 711.58 ± 62.66 | 198.38 ± 20.46 | 156.35 ± 47.47 |
 | 3.15.0rc2 | 8 MiB | 7977.46 ± 882.87 | 3089.56 ± 244.88 | 2212.48 ± 240.78 |
 
-The memchr candidate beat picore by at least 5% in every paired round at
+The memchr candidate beat picoke by at least 5% in every paired round at
 3 KiB on both interpreters, and was at least 5% slower in every round at
 8 MiB. At 64 KiB and 1 MiB the paired results were inconsistent. This uses
 one deterministic binary payload per size; the 3 KiB timing has no padding.
@@ -395,14 +395,14 @@ To reproduce, obtain the same OpenSSL development snapshot in an isolated
 source directory, then build OpenSSL and the benchmark extension separately for each Python:
 
 ```bash
-PICORE="$PWD"  # Start in the picore checkout.
+PICOKE="$PWD"  # Start in the picoke checkout.
 cd /tmp/openssl-simd/src
 ./config shared --prefix=/tmp/openssl-simd/install --libdir=lib
 make -j8 build_libs
 make install_dev
-cd "$PICORE"
+cd "$PICOKE"
 
-# From picore/, with Cython and setuptools installed in each environment:
+# From picoke/, with Cython and setuptools installed in each environment:
 for V in 314 315; do
   P=/path/to/venv$V/bin/python
   D=/tmp/openssl-simd/candidate$V
@@ -433,11 +433,11 @@ need a native compiler. The provider selects a supported implementation for
 the CPU; these results used AVX2.
 
 The table shows `b64decode` mean ± sample standard deviation in microseconds,
-for decoded payload sizes. The previous picore wheel is the pre-SIMD hybrid.
+for decoded payload sizes. The previous picoke wheel is the pre-SIMD hybrid.
 Legacy is timed only on equivalent outputs; it still loses terminal NUL bytes.
 The stdlib column includes the equivalent public type guard and conversion.
 
-| CPython | Payload | SIMD picore | Previous picore | Legacy | Stdlib |
+| CPython | Payload | SIMD picoke | Previous picoke | Legacy | Stdlib |
 |---|---:|---:|---:|---:|---:|
 | 3.14.7 | 3 KiB | 1.53 ± 0.41 | 7.16 ± 1.45 | 5.76 ± 0.81 | 16.50 ± 4.56 |
 | 3.14.7 | 64 KiB | 9.91 ± 1.31 | 140.45 ± 29.06 | 118.48 ± 12.82 | 417.04 ± 119.22 |
@@ -448,7 +448,7 @@ The stdlib column includes the equivalent public type guard and conversion.
 | 3.15.0rc2 | 1 MiB | 139.67 ± 10.34 | 1210.37 ± 186.18 | 1864.17 ± 243.80 | 1364.83 ± 266.64 |
 | 3.15.0rc2 | 8 MiB | 1901.69 ± 140.22 | 11273.01 ± 1874.31 | 15654.09 ± 2334.22 | 11409.93 ± 1819.98 |
 
-All seven paired rounds were at least 5% faster than previous picore for
+All seven paired rounds were at least 5% faster than previous picoke for
 both decode spellings at these sizes. Below the SIMD threshold the differences
 were inconclusive; some unchanged encoding cases also varied. These are
 microbenchmarks, not workload-wide or cross-platform guarantees. Runs used
@@ -462,7 +462,7 @@ Full provenance, probes, paired samples and all encoding/decoding cases:
 [3.15 JSON](results/base64-simd-cpython315.json) /
 [text](results/base64-simd-cpython315.txt). The pre-SIMD wheels and legacy
 builds used for these runs were temporary; reproducing the exact comparison
-requires rebuilding those snapshots. The commands, from `picore/`, were:
+requires rebuilding those snapshots. The commands, from `picoke/`, were:
 
 ```bash
 P=/path/to/venv314/bin/python
@@ -606,7 +606,7 @@ per workload, and no unqualified speed claim is warranted.
 
 Post-removal final results are [3.14.7 crypto](results/cython-final-legacy-cpython314.txt), [3.15.0rc2 crypto](results/cython-final-legacy-cpython315.txt), [3.14.7 protocols](results/cython-final-protocol-cpython314.txt), and [3.15.0rc2 protocols](results/cython-final-protocol-cpython315.txt). These are paired/alternating exploratory comparisons (seven samples, one warmup; crypto and protocol harnesses use the iteration counts recorded in each artifact), not legacy project's historical benchmarks. They include broad, noisy per-sample ranges: individual medians are not stable performance guarantees and do not support a blanket speed claim.
 
-Only matching outputs were timed. Intentional legacy mismatches were reported and excluded: Base64 decoding of terminal NUL (`b"\x00"` becomes `b""` in legacy but is preserved by picore), Ethereum address derivation (legacy includes the SEC `0x04` prefix in its hash), and Bitcoin signed-message hashing (legacy raw single SHA-256 versus picore framed double SHA-256). Legacy Ed25519 is Python big-integer arithmetic, not a constant-time comparison baseline. See the result artifacts for workload-specific results and spreads.
+Only matching outputs were timed. Intentional legacy mismatches were reported and excluded: Base64 decoding of terminal NUL (`b"\x00"` becomes `b""` in legacy but is preserved by picoke), Ethereum address derivation (legacy includes the SEC `0x04` prefix in its hash), and Bitcoin signed-message hashing (legacy raw single SHA-256 versus picoke framed double SHA-256). Legacy Ed25519 is Python big-integer arithmetic, not a constant-time comparison baseline. See the result artifacts for workload-specific results and spreads.
 
 ## Cython-controlled comparison
 
@@ -704,7 +704,7 @@ a repeatable improvement in signing.
 The candidate moves `eth_account.messages` and `eth_utils.keccak` imports
 behind generic-envelope validation. Canonical Agent continues to use local
 Keccak and does not trigger those imports. Each cold sample uses a fresh
-isolated process; startup before `import picore.crypto` is excluded.
+isolated process; startup before `import picoke.crypto` is excluded.
 
 | CPython | Eager import | Lazy import | Eager first fallback | Lazy first fallback |
 |---|---:|---:|---:|---:|
@@ -739,11 +739,11 @@ non-Linux ABI was verified.
 
 | Module | Replay and decision | Runtime change |
 |---|---|---|
-| Base64 | Exact strings at 2048 and 2052 encoded characters beat strict binascii on both versions. Bare pybase64 was faster below the cutoff for the one measured payload, but raw provider timings do not cover picore's rejection and subclass contracts. Late invalid inputs still pay for provider rejection and strict fallback. Keep the existing dispatch; evaluate any lower cutoff across the input distribution and malformed cases before changing it. | None |
+| Base64 | Exact strings at 2048 and 2052 encoded characters beat strict binascii on both versions. Bare pybase64 was faster below the cutoff for the one measured payload, but raw provider timings do not cover picoke's rejection and subclass contracts. Late invalid inputs still pay for provider rejection and strict fallback. Keep the existing dispatch; evaluate any lower cutoff across the input distribution and malformed cases before changing it. | None |
 | Keccak | Independent boundary vectors passed. Historical implementation's 135/136-byte mismatches were excluded. PyCryptodome `digest_bytes=32` versus `digest_bits=256` varied by size and interpreter in the direct attribution arms; no fixed-width keyword or backend change. | None |
 | Ed25519 | Accepted vectors and rejection rules passed. Direct pre-imported signing omits key import; direct verification has weaker acceptance. Neither is a replacement. | None |
 | secp256k1 | Cross-recovery passed. Direct checked signing with matching output conversion was about 4% faster in attribution, not a like-for-like replacement. Generated C showed Python dispatch for `_private_key` and `_check_bytes`; no evidence that changing those calls alone would clear the gate. | None |
-| EIP-712 | Fixed and generic provider outputs matched oracles. One equal-digest legacy Agent replay showed 44.6 vs 39.6 µs on 3.14 and 55.2 vs 75.3 µs on 3.15 (picore vs anonymous legacy baseline); this is not validation parity. Picop dict lookups missed the gate. | Defer the generic provider import |
+| EIP-712 | Fixed and generic provider outputs matched oracles. One equal-digest legacy Agent replay showed 44.6 vs 39.6 µs on 3.14 and 55.2 vs 75.3 µs on 3.15 (picoke vs anonymous legacy baseline); this is not validation parity. Picop dict lookups missed the gate. | Defer the generic provider import |
 | BIP-137 | Bitcoin Core fixtures and CompactSize boundaries passed. The precomputed-prefix stdlib arm was faster at small sizes but omits production framing work and did not win at 64 KiB. No change to framing, verification or curve provider. | None |
 
 - Direct alternatives and Python Picop: [3.14](results/crypto-recheck-alternatives-3.14.jsonl), [3.15](results/crypto-recheck-alternatives-3.15.jsonl). Python `picop.hot.bytes_len` was 1.30× and 1.26× the time of builtin `len` in this isolated workload.
@@ -847,7 +847,7 @@ retests this design with lazy lock allocation.
 cost. Exact-type behavior matched, but construction won only 4/9 pairs on
 3.14 and 7/9 on 3.15 (paired median helper/builtin ratios 1.042 and 0.958).
 Uncontended acquire won 4/9 on both. Nine fresh processes per arm timed
-`import picore.ratelimit` with `perf_counter_ns` started inside the process:
+`import picoke.ratelimit` with `perf_counter_ns` started inside the process:
 
 | CPython | Builtin check (ms median) | Picop check (ms median) | Median paired picop / builtin |
 |---|---:|---:|---:|

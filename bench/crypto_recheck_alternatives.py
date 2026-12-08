@@ -74,7 +74,7 @@ for size in (0, 12, 32, 66, 96, 135, 136, 137, 160, 200, 272, 1024, 65536):
                                ("provider-bits", lambda: keccak.new(data=value, digest_bits=256).digest()),
                                ("provider-bytes", lambda: keccak.new(data=value, digest_bytes=32).digest())])
 key = (1).to_bytes(32, "big")
-digest = hashlib.sha256(b"picore checkpoint").digest()
+digest = hashlib.sha256(b"picoke checkpoint").digest()
 r, s, v = crypto.sign_recoverable(key, digest)
 compact = r.to_bytes(32, "big") + s.to_bytes(32, "big")
 measure("secp-pubkey", [("picoke", lambda: crypto.privkey_to_pubkey(key)),
