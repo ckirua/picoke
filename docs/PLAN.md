@@ -41,7 +41,6 @@ picoke aims to provide practical Python utilities built on picop. Crypto now cov
 - Follow the [working-version and release policy](RELEASE.md). Finish distribution and vulnerability reporting setup before the first release; document actual support evidence.
 - Done when the documented release checklist passes and the release is explicitly approved.
 
-
 ## Next work batch (approved 2026-12-08)
 
 Ordered sequence; each phase gets its own detailed plan and scoped topic branch
@@ -52,6 +51,21 @@ when reached. Phases A–C are repo-local; D needs consumer use cases first.
   Record build/import/correctness/concurrency evidence per interpreter; decide
   which free-threaded configurations can be claimed. Dependency wheels that
   cannot build free-threaded are documented blockers, not worked around.
+  **Status (2026-12-08): validated; support claim NOT made.** Evidence:
+  3.14.7+freethreaded and 3.15.0rc2+freethreaded, Linux x86-64, separate
+  per-ABI editable builds (all six Cython extensions + both pybind11
+  extensions compiled). GIL-enabled builds: 706 passed / 24 skipped (skips
+  are PICOKE_IPC_TEST_HOOKS-gated, pre-existing). GIL-disabled
+  (PYTHON_GIL=0): 667 passed, 0 failed; atomic-IPC tests are excluded by the
+  existing runtime guards (GIL required, by design). Threaded crypto/base64
+  and SPSC ByteRing probes pass under GIL=0. Native modules declare no
+  `Py_mod_gil` slot, so imports silently re-enable the GIL unless
+  `PYTHON_GIL=0` is set; correctness under true no-GIL execution is proven
+  only for the tested surface. Conclusion: free-threaded builds import,
+  pass the suite, and survive concurrency probes on 3.14t/3.15t Linux
+  x86-64, but picoke does not yet declare GIL-safe operation, so no support
+  claim is made. Open decision remains: declaring the slot requires
+  per-module audits and a re-verification pass.
 - **B. Protocol hardening** (Milestone 2): independent interoperability vectors
   and adversarial coverage for recoverable secp256k1, EIP-712, and Bitcoin
   signed messages, per the crypto plan. Independent security review remains
@@ -73,6 +87,8 @@ without its recorded checks.
 - Specifications and provider choices for later protocol work and other legacy candidates.
 - Supported platforms and dependency maintenance policy.
 - Project license, publishing target, and publishing configuration.
-- Which free-threaded configurations can be supported and verified.
+- Which free-threaded configurations can be supported and verified:
+  3.14t/3.15t Linux x86-64 validated 2026-12-08 (see batch A status);
+  support claim pending `Py_mod_gil` declarations and re-verification.
 
 Update this plan as decisions are made; mark work complete only with evidence. Picop's existing trackers, benchmark numbers, and release status do not establish picoke's.
