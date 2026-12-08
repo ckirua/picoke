@@ -42,3 +42,18 @@ Only an sdist is published initially; installs require the source-build
 dependencies documented in the README. Portable wheels and free-threaded
 support are not implied. Use validation-only mode; no TestPyPI workflow is
 configured for this release.
+
+## Owner actions before the first PyPI release
+
+These require the repository or PyPI account owner; none can be done from a
+checkout:
+
+1. Enable **Dependabot security updates** (Settings > Code security and
+   analysis > Dependabot security updates) so advisory-driven PRs use
+   [`.github/dependabot.yml`](../.github/dependabot.yml).
+2. Create the **pending publisher** on PyPI (project `picoke`, owner
+   `ckirua`, repository `picoke`, workflow `publish.yml`, environment
+   `pypi`) per the section above. The `pypi` environment exists on GitHub
+   with custom branch policies; no API token is used.
+3. Confirm the approved release tag exists as a GitHub Release (prerelease
+   marked for `rcN`) before dispatching `publish.yml`.

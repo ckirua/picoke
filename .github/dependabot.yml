@@ -1,0 +1,17 @@
+# Dependabot configuration for picoke
+
+# Security updates only: routine version-bump PRs are intentionally not
+# requested because releases are manual and dependency changes are scoped
+# work. Enable "Dependabot security updates" in the repository settings
+# (Settings > Code security and analysis) so advisory-driven PRs are produced.
+
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "ci"
